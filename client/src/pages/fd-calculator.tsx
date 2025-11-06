@@ -48,7 +48,7 @@ export default function FDCalculator() {
                     id="deposit-amount"
                     type="number"
                     value={depositAmount}
-                    onChange={(e) => setDepositAmount(Number(e.target.value))}
+                    onChange={(e) => setDepositAmount(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-deposit-amount"
                   />
@@ -77,7 +77,7 @@ export default function FDCalculator() {
                     id="interest-rate"
                     type="number"
                     value={interestRate}
-                    onChange={(e) => setInterestRate(Number(e.target.value))}
+                    onChange={(e) => setInterestRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-interest-rate"
@@ -107,7 +107,7 @@ export default function FDCalculator() {
                     id="tenure"
                     type="number"
                     value={tenure}
-                    onChange={(e) => setTenure(Number(e.target.value))}
+                    onChange={(e) => setTenure(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-tenure"
                   />

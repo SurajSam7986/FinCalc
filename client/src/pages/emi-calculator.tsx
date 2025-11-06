@@ -69,7 +69,7 @@ export default function EMICalculator() {
                     id="loan-amount"
                     type="number"
                     value={loanAmount}
-                    onChange={(e) => setLoanAmount(Number(e.target.value))}
+                    onChange={(e) => setLoanAmount(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-loan-amount"
                   />
@@ -98,7 +98,7 @@ export default function EMICalculator() {
                     id="interest-rate"
                     type="number"
                     value={interestRate}
-                    onChange={(e) => setInterestRate(Number(e.target.value))}
+                    onChange={(e) => setInterestRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-interest-rate"
@@ -128,7 +128,7 @@ export default function EMICalculator() {
                     id="tenure"
                     type="number"
                     value={tenure}
-                    onChange={(e) => setTenure(Number(e.target.value))}
+                    onChange={(e) => setTenure(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-tenure"
                   />

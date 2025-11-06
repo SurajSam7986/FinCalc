@@ -66,7 +66,7 @@ export default function RetirementCalculator() {
                     id="current-age"
                     type="number"
                     value={currentAge}
-                    onChange={(e) => setCurrentAge(Number(e.target.value))}
+                    onChange={(e) => setCurrentAge(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-current-age"
                   />
@@ -91,7 +91,7 @@ export default function RetirementCalculator() {
                     id="retirement-age"
                     type="number"
                     value={retirementAge}
-                    onChange={(e) => setRetirementAge(Number(e.target.value))}
+                    onChange={(e) => setRetirementAge(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-retirement-age"
                   />
@@ -116,7 +116,7 @@ export default function RetirementCalculator() {
                     id="monthly-expenses"
                     type="number"
                     value={monthlyExpenses}
-                    onChange={(e) => setMonthlyExpenses(Number(e.target.value))}
+                    onChange={(e) => setMonthlyExpenses(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-monthly-expenses"
                   />
@@ -141,7 +141,7 @@ export default function RetirementCalculator() {
                     id="inflation-rate"
                     type="number"
                     value={inflationRate}
-                    onChange={(e) => setInflationRate(Number(e.target.value))}
+                    onChange={(e) => setInflationRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-inflation-rate"
@@ -167,7 +167,7 @@ export default function RetirementCalculator() {
                     id="return-rate"
                     type="number"
                     value={returnRate}
-                    onChange={(e) => setReturnRate(Number(e.target.value))}
+                    onChange={(e) => setReturnRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-return-rate"

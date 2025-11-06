@@ -46,7 +46,7 @@ export default function RDCalculator() {
                     id="monthly-deposit"
                     type="number"
                     value={monthlyDeposit}
-                    onChange={(e) => setMonthlyDeposit(Number(e.target.value))}
+                    onChange={(e) => setMonthlyDeposit(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-monthly-deposit"
                   />
@@ -75,7 +75,7 @@ export default function RDCalculator() {
                     id="interest-rate"
                     type="number"
                     value={interestRate}
-                    onChange={(e) => setInterestRate(Number(e.target.value))}
+                    onChange={(e) => setInterestRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-interest-rate"
@@ -105,7 +105,7 @@ export default function RDCalculator() {
                     id="tenure"
                     type="number"
                     value={tenure}
-                    onChange={(e) => setTenure(Number(e.target.value))}
+                    onChange={(e) => setTenure(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-tenure"
                   />

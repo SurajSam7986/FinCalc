@@ -59,7 +59,7 @@ export default function SIPCalculator() {
                     id="monthly-investment"
                     type="number"
                     value={monthlyInvestment}
-                    onChange={(e) => setMonthlyInvestment(Number(e.target.value))}
+                    onChange={(e) => setMonthlyInvestment(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-monthly-investment"
                   />
@@ -88,7 +88,7 @@ export default function SIPCalculator() {
                     id="return-rate"
                     type="number"
                     value={returnRate}
-                    onChange={(e) => setReturnRate(Number(e.target.value))}
+                    onChange={(e) => setReturnRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-return-rate"
@@ -118,7 +118,7 @@ export default function SIPCalculator() {
                     id="time-period"
                     type="number"
                     value={timePeriod}
-                    onChange={(e) => setTimePeriod(Number(e.target.value))}
+                    onChange={(e) => setTimePeriod(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-time-period"
                   />

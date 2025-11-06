@@ -52,7 +52,7 @@ export default function LumpsumCalculator() {
                     id="investment"
                     type="number"
                     value={investment}
-                    onChange={(e) => setInvestment(Number(e.target.value))}
+                    onChange={(e) => setInvestment(Number(e.target.value) || 0)}
                     className="w-32 text-right tabular-nums"
                     data-testid="input-investment"
                   />
@@ -81,7 +81,7 @@ export default function LumpsumCalculator() {
                     id="return-rate"
                     type="number"
                     value={returnRate}
-                    onChange={(e) => setReturnRate(Number(e.target.value))}
+                    onChange={(e) => setReturnRate(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     step="0.1"
                     data-testid="input-return-rate"
@@ -111,7 +111,7 @@ export default function LumpsumCalculator() {
                     id="time-period"
                     type="number"
                     value={timePeriod}
-                    onChange={(e) => setTimePeriod(Number(e.target.value))}
+                    onChange={(e) => setTimePeriod(Number(e.target.value) || 0)}
                     className="w-24 text-right tabular-nums"
                     data-testid="input-time-period"
                   />
