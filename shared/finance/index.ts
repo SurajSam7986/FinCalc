@@ -9,6 +9,8 @@ export * from "./swp";
 export * from "./prepay-vs-sip";
 export * from "./schemes";
 export * from "./tax";
+export * from "./cagr-xirr";
+export * from "./rent-vs-buy";
 
 import { z } from "zod";
 import { calculateEMI, emiInputSchema } from "./emi";
@@ -28,6 +30,8 @@ import {
   ssyInputSchema,
 } from "./schemes";
 import { calculateIncomeTaxComparison, taxInputSchema } from "./tax";
+import { calculateCAGR, calculateXIRR, cagrInputSchema, xirrInputSchema } from "./cagr-xirr";
+import { calculateRentVsBuy, rentVsBuyInputSchema } from "./rent-vs-buy";
 
 export const CALCULATOR_TYPES = [
   "emi",
@@ -42,6 +46,9 @@ export const CALCULATOR_TYPES = [
   "ssy",
   "epf",
   "tax",
+  "cagr",
+  "xirr",
+  "rent-vs-buy",
 ] as const;
 
 export const calculatorTypeSchema = z.enum(CALCULATOR_TYPES);
@@ -60,6 +67,9 @@ export const CALCULATOR_INPUT_SCHEMAS = {
   ssy: ssyInputSchema,
   epf: epfInputSchema,
   tax: taxInputSchema,
+  cagr: cagrInputSchema,
+  xirr: xirrInputSchema,
+  "rent-vs-buy": rentVsBuyInputSchema,
 } as const;
 
 export function runCalculator(type: CalculatorType, input: unknown) {
@@ -88,5 +98,11 @@ export function runCalculator(type: CalculatorType, input: unknown) {
       return calculateEPF(epfInputSchema.parse(input));
     case "tax":
       return calculateIncomeTaxComparison(taxInputSchema.parse(input));
+    case "cagr":
+      return calculateCAGR(cagrInputSchema.parse(input));
+    case "xirr":
+      return calculateXIRR(xirrInputSchema.parse(input));
+    case "rent-vs-buy":
+      return calculateRentVsBuy(rentVsBuyInputSchema.parse(input));
   }
 }

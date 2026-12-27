@@ -1,14 +1,17 @@
 import {
   ArrowDownCircle,
   Briefcase,
+  Building2,
   Calculator,
   Landmark,
   LayoutDashboard,
+  Percent,
   PiggyBank,
   Receipt,
   Repeat,
   Scale,
   ShieldCheck,
+  Target,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -30,13 +33,17 @@ import { TAX_YEAR_LABEL } from "@shared/constants/taxRates";
 const navGroups = [
   {
     label: "Overview",
-    items: [{ title: "Dashboard", url: "/", icon: LayoutDashboard }],
+    items: [
+      { title: "Dashboard", url: "/", icon: LayoutDashboard },
+      { title: "Goals & Net Worth", url: "/goals", icon: Target },
+    ],
   },
   {
-    label: "Loans",
+    label: "Loans & Home",
     items: [
       { title: "EMI Calculator", url: "/emi", icon: Calculator },
       { title: "Prepay vs SIP", url: "/prepay-vs-sip", icon: Scale },
+      { title: "Rent vs Buy", url: "/rent-vs-buy", icon: Building2 },
     ],
   },
   {
@@ -45,6 +52,7 @@ const navGroups = [
       { title: "SIP Calculator", url: "/sip", icon: TrendingUp },
       { title: "Lump Sum", url: "/lumpsum", icon: Wallet },
       { title: "SWP Calculator", url: "/swp", icon: ArrowDownCircle },
+      { title: "CAGR & XIRR", url: "/cagr-xirr", icon: Percent },
     ],
   },
   {

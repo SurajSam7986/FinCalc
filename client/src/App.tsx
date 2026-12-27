@@ -26,15 +26,21 @@ import PrepayVsSipCalculator from "@/pages/prepay-vs-sip-calculator";
 import PpfSsyCalculator from "@/pages/ppf-ssy-calculator";
 import EPFCalculator from "@/pages/epf-calculator";
 import TaxCalculator from "@/pages/tax-calculator";
+import GoalsDashboard from "@/pages/goals-dashboard";
+import CagrXirrCalculator from "@/pages/cagr-xirr-calculator";
+import RentVsBuyCalculator from "@/pages/rent-vs-buy-calculator";
 import NotFound from "@/pages/not-found";
 
 const ROUTE_TITLES: Record<string, string> = {
   "/": "FinCalc — Smart Financial Calculators for India",
+  "/goals": "Goals & Net Worth Overview | FinCalc",
   "/emi": "EMI Calculator & Prepayment Simulator | FinCalc",
   "/prepay-vs-sip": "Home Loan Prepayment vs SIP | FinCalc",
+  "/rent-vs-buy": "Rent vs Buy Home Calculator | FinCalc",
   "/sip": "SIP & Step-Up SIP Calculator | FinCalc",
   "/lumpsum": "Lumpsum vs SIP Calculator | FinCalc",
   "/swp": "SWP (Systematic Withdrawal Plan) Calculator | FinCalc",
+  "/cagr-xirr": "CAGR & XIRR Calculator | FinCalc",
   "/fd": "Fixed Deposit (FD) Calculator & TDS Checker | FinCalc",
   "/rd": "Recurring Deposit (RD) Calculator | FinCalc",
   "/ppf-ssy": "PPF & Sukanya Samriddhi (SSY) Calculator | FinCalc",
@@ -54,11 +60,14 @@ function Router() {
     <ErrorBoundary resetKey={location}>
       <Switch>
         <Route path="/" component={Dashboard} />
+        <Route path="/goals" component={GoalsDashboard} />
         <Route path="/emi" component={EMICalculator} />
         <Route path="/prepay-vs-sip" component={PrepayVsSipCalculator} />
+        <Route path="/rent-vs-buy" component={RentVsBuyCalculator} />
         <Route path="/sip" component={SIPCalculator} />
         <Route path="/lumpsum" component={LumpsumCalculator} />
         <Route path="/swp" component={SWPCalculator} />
+        <Route path="/cagr-xirr" component={CagrXirrCalculator} />
         <Route path="/fd" component={FDCalculator} />
         <Route path="/rd" component={RDCalculator} />
         <Route path="/ppf-ssy" component={PpfSsyCalculator} />

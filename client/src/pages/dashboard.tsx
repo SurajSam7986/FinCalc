@@ -7,13 +7,16 @@ import {
   ArrowRight,
   Bookmark,
   Briefcase,
+  Building2,
   Calculator,
   Landmark,
+  Percent,
   PiggyBank,
   Receipt,
   Repeat,
   Scale,
   ShieldCheck,
+  Target,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -21,6 +24,14 @@ import { useSavedCalculations } from "@/hooks/use-saved-calculations";
 import { SMALL_SAVINGS_RATES_Q3_FY2627, TAX_YEAR_LABEL } from "@shared/constants/taxRates";
 
 const CALCULATOR_CARDS = [
+  {
+    title: "Goals & Net Worth",
+    description: "Track life goals, readiness progress, liabilities, allocation pie chart, and saved scenarios.",
+    href: "/goals",
+    icon: Target,
+    category: "Overview",
+    badge: "Portfolio",
+  },
   {
     title: "EMI Calculator",
     description: "Home, car & personal loan EMI with prepayment savings, effective APR, and full amortization schedule.",
@@ -35,7 +46,15 @@ const CALCULATOR_CARDS = [
     href: "/prepay-vs-sip",
     icon: Scale,
     category: "Loans",
-    badge: "Phase 2",
+    badge: "Comparison",
+  },
+  {
+    title: "Rent vs. Buy",
+    description: "Metro India home-buy decision model with stamp duty, maintenance, rent hike & break-even year.",
+    href: "/rent-vs-buy",
+    icon: Building2,
+    category: "Loans",
+    badge: "Break-Even",
   },
   {
     title: "SIP Calculator",
@@ -59,7 +78,15 @@ const CALCULATOR_CARDS = [
     href: "/swp",
     icon: ArrowDownCircle,
     category: "Investments",
-    badge: "Phase 2",
+    badge: "Longevity",
+  },
+  {
+    title: "CAGR & XIRR",
+    description: "Measure smooth CAGR or exact annualized XIRR on irregular cashflows with CSV import.",
+    href: "/cagr-xirr",
+    icon: Percent,
+    category: "Investments",
+    badge: "CSV Import",
   },
   {
     title: "Fixed Deposit (FD)",
@@ -83,7 +110,7 @@ const CALCULATOR_CARDS = [
     href: "/ppf-ssy",
     icon: ShieldCheck,
     category: "Schemes",
-    badge: "Phase 2",
+    badge: "EEE Govt",
   },
   {
     title: "EPF Calculator",
@@ -91,7 +118,7 @@ const CALCULATOR_CARDS = [
     href: "/epf",
     icon: Briefcase,
     category: "Schemes",
-    badge: "Phase 2",
+    badge: "EPFO 8.25%",
   },
   {
     title: "Income Tax (FY 26-27)",
@@ -99,7 +126,7 @@ const CALCULATOR_CARDS = [
     href: "/tax",
     icon: Receipt,
     category: "Tax",
-    badge: "Phase 2",
+    badge: "Marginal Relief",
   },
   {
     title: "Retirement Planner",
@@ -114,9 +141,12 @@ const CALCULATOR_CARDS = [
 const ROUTE_MAP: Record<string, string> = {
   emi: "/emi",
   "prepay-vs-sip": "/prepay-vs-sip",
+  "rent-vs-buy": "/rent-vs-buy",
   sip: "/sip",
   lumpsum: "/lumpsum",
   swp: "/swp",
+  cagr: "/cagr-xirr",
+  xirr: "/cagr-xirr",
   fd: "/fd",
   rd: "/rd",
   ppf: "/ppf-ssy",

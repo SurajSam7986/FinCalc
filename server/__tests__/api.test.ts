@@ -52,6 +52,29 @@ describe("FinCalc API", () => {
       .send({ totalInvestment: 1_200_000, monthlyWithdrawal: 100_000, annualReturnRate: 0, tenureYears: 5 })
       .expect(200);
     expect(swpRes.body.result.depletedAtMonth).toBe(12);
+
+    const cagrRes = await request(app)
+      .post("/api/calculate/cagr")
+      .send({ initialValue: 100_000, finalValue: 310_585, years: 10 })
+      .expect(200);
+    expect(Math.round(cagrRes.body.result.cagrPercent)).toBe(12);
+
+    const xirrRes = await request(app)
+      .post("/api/calculate/xirr")
+      .send({
+        cashflows: [
+          { date: "2025-01-01", amount: -100_000 },
+          { date: "2026-01-01", amount: 110_000 },
+        ],
+      })
+      .expect(200);
+    expect(xirrRes.body.result.converged).toBe(true);
+
+    const rvbRes = await request(app)
+      .post("/api/calculate/rent-vs-buy")
+      .send({ propertyPrice: 10_000_000, monthlyRent: 35_000, horizonYears: 15 })
+      .expect(200);
+    expect(["buy", "rent", "tie"]).toContain(rvbRes.body.result.winner);
   });
 
   it("enforces auth, isolates users, and supports full CRUD + bulk import", async () => {

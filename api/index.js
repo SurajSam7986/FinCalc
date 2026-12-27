@@ -35,7 +35,7 @@ __export(schema_exports, {
 import { sql } from "drizzle-orm";
 import { jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-import { z as z12 } from "zod";
+import { z as z14 } from "zod";
 
 // shared/finance/format.ts
 function safeNumber(value, fallback = 0) {
@@ -1274,8 +1274,286 @@ function calculateIncomeTaxComparison(rawInput) {
   };
 }
 
-// shared/finance/index.ts
+// shared/finance/cagr-xirr.ts
 import { z as z11 } from "zod";
+var cagrInputSchema = z11.object({
+  initialValue: z11.number().min(0).max(1e10),
+  finalValue: z11.number().min(0).max(1e10),
+  years: z11.number().min(0.08).max(100)
+});
+var CAGR_DEFAULTS = {
+  initialValue: 1e5,
+  finalValue: 310585,
+  years: 10
+};
+function calculateCAGR(rawInput) {
+  const input = cagrInputSchema.parse({ ...CAGR_DEFAULTS, ...rawInput });
+  const { initialValue, finalValue, years } = input;
+  if (initialValue <= 0 || years <= 0) {
+    return {
+      cagrPercent: 0,
+      absoluteReturn: roundTo(finalValue - initialValue, 2),
+      absoluteReturnPercent: 0,
+      multiple: 0,
+      yearlySchedule: []
+    };
+  }
+  const ratio = finalValue / initialValue;
+  const cagr = ratio <= 0 ? -1 : Math.pow(ratio, 1 / years) - 1;
+  const absoluteReturn = finalValue - initialValue;
+  const absoluteReturnPercent = absoluteReturn / initialValue * 100;
+  const fullYears = Math.max(1, Math.ceil(years));
+  const yearlySchedule = [];
+  for (let y = 0; y <= fullYears; y++) {
+    const t = Math.min(y, years);
+    const val = ratio <= 0 ? t === years ? 0 : initialValue : initialValue * Math.pow(1 + cagr, t);
+    yearlySchedule.push({
+      year: roundTo(t, 2),
+      projectedValue: roundTo(safeNumber(val, 0), 2)
+    });
+    if (t >= years) break;
+  }
+  return {
+    cagrPercent: roundTo(safeNumber(cagr * 100, 0), 2),
+    absoluteReturn: roundTo(absoluteReturn, 2),
+    absoluteReturnPercent: roundTo(absoluteReturnPercent, 2),
+    multiple: roundTo(ratio, 2),
+    yearlySchedule
+  };
+}
+var xirrCashflowSchema = z11.object({
+  date: z11.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
+  amount: z11.number().finite()
+});
+var xirrInputSchema = z11.object({
+  cashflows: z11.array(xirrCashflowSchema).min(2).max(2e3)
+});
+var XIRR_DEFAULTS = {
+  cashflows: [
+    { date: "2023-01-10", amount: -5e4 },
+    { date: "2023-07-15", amount: -5e4 },
+    { date: "2024-02-01", amount: -5e4 },
+    { date: "2025-01-10", amount: -5e4 },
+    { date: "2026-12-27", amount: 278e3 }
+  ]
+};
+function parseUtcDays(isoDate) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 864e5);
+}
+function calculateXIRR(rawInput) {
+  const input = xirrInputSchema.parse({ ...XIRR_DEFAULTS, ...rawInput });
+  const flows = [...input.cashflows].filter((cf) => Number.isFinite(cf.amount) && cf.amount !== 0).map((cf) => ({ days: parseUtcDays(cf.date), amount: cf.amount })).sort((a, b) => a.days - b.days);
+  const totalInvested = flows.filter((f) => f.amount < 0).reduce((sum, f) => sum + Math.abs(f.amount), 0);
+  const totalRedeemed = flows.filter((f) => f.amount > 0).reduce((sum, f) => sum + f.amount, 0);
+  const netGain = totalRedeemed - totalInvested;
+  const absoluteReturnPercent = totalInvested > 0 ? netGain / totalInvested * 100 : 0;
+  if (flows.length < 2 || totalInvested === 0 || totalRedeemed === 0) {
+    return {
+      xirrPercent: null,
+      totalInvested: roundTo(totalInvested, 2),
+      totalRedeemed: roundTo(totalRedeemed, 2),
+      netGain: roundTo(netGain, 2),
+      absoluteReturnPercent: roundTo(absoluteReturnPercent, 2),
+      durationDays: 0,
+      converged: false,
+      error: "Include at least one negative investment (outflow) and one positive value (inflow)."
+    };
+  }
+  const t0 = flows[0].days;
+  const durationDays = flows[flows.length - 1].days - t0;
+  if (durationDays <= 0) {
+    return {
+      xirrPercent: null,
+      totalInvested: roundTo(totalInvested, 2),
+      totalRedeemed: roundTo(totalRedeemed, 2),
+      netGain: roundTo(netGain, 2),
+      absoluteReturnPercent: roundTo(absoluteReturnPercent, 2),
+      durationDays: 0,
+      converged: false,
+      error: "Cashflows must span at least two distinct dates."
+    };
+  }
+  const years = flows.map((f) => (f.days - t0) / 365);
+  const npv = (rate2) => {
+    let total = 0;
+    for (let i = 0; i < flows.length; i++) {
+      total += flows[i].amount / Math.pow(1 + rate2, years[i]);
+    }
+    return total;
+  };
+  const dNpv = (rate2) => {
+    let total = 0;
+    for (let i = 0; i < flows.length; i++) {
+      if (years[i] === 0) continue;
+      total -= years[i] * flows[i].amount / Math.pow(1 + rate2, years[i] + 1);
+    }
+    return total;
+  };
+  let rate = 0.1;
+  let converged = false;
+  for (let iter = 0; iter < 80; iter++) {
+    if (rate <= -0.9999) break;
+    const fVal = npv(rate);
+    const dfVal = dNpv(rate);
+    if (!Number.isFinite(fVal) || !Number.isFinite(dfVal) || Math.abs(dfVal) < 1e-12) break;
+    const next = rate - fVal / dfVal;
+    if (Math.abs(next - rate) < 1e-9 && Number.isFinite(next) && next > -0.9999 && next < 100) {
+      rate = next;
+      converged = true;
+      break;
+    }
+    rate = next;
+  }
+  if (!converged || Math.abs(npv(rate)) > 1e-3) {
+    let low = -0.99;
+    let high = 10;
+    let fLow = npv(low);
+    let fHigh = npv(high);
+    let guard = 0;
+    while (fLow * fHigh > 0 && high < 100 && guard < 10) {
+      high *= 2;
+      fHigh = npv(high);
+      guard++;
+    }
+    if (fLow * fHigh <= 0) {
+      for (let i = 0; i < 120; i++) {
+        const mid = (low + high) / 2;
+        const fMid = npv(mid);
+        if (Math.abs(fMid) < 1e-7 || (high - low) / 2 < 1e-9) {
+          rate = mid;
+          converged = true;
+          break;
+        }
+        if (fLow * fMid < 0) {
+          high = mid;
+          fHigh = fMid;
+        } else {
+          low = mid;
+          fLow = fMid;
+        }
+      }
+    }
+  }
+  return {
+    xirrPercent: converged ? roundTo(rate * 100, 2) : null,
+    totalInvested: roundTo(totalInvested, 2),
+    totalRedeemed: roundTo(totalRedeemed, 2),
+    netGain: roundTo(netGain, 2),
+    absoluteReturnPercent: roundTo(absoluteReturnPercent, 2),
+    durationDays,
+    converged,
+    ...converged ? {} : { error: "Could not converge on a unique XIRR for these cashflows." }
+  };
+}
+
+// shared/finance/rent-vs-buy.ts
+import { z as z12 } from "zod";
+var rentVsBuyInputSchema = z12.object({
+  propertyPrice: z12.number().min(1e5).max(5e8),
+  downPaymentPercent: z12.number().min(0).max(100).default(20),
+  stampDutyPercent: z12.number().min(0).max(15).default(7),
+  loanInterestRate: z12.number().min(0).max(25).default(8.5),
+  loanTenureYears: z12.number().int().min(1).max(35).default(20),
+  propertyAppreciationRate: z12.number().min(-10).max(20).default(6),
+  maintenancePercentPerYear: z12.number().min(0).max(10).default(1),
+  monthlyRent: z12.number().min(0).max(5e6).default(35e3),
+  rentEscalationPercent: z12.number().min(0).max(20).default(7),
+  investmentReturnRate: z12.number().min(0).max(25).default(12),
+  horizonYears: z12.number().int().min(1).max(40).default(20),
+  applyLtcgTax: z12.boolean().default(true)
+});
+var RENT_VS_BUY_DEFAULTS = {
+  propertyPrice: 1e7,
+  downPaymentPercent: 20,
+  stampDutyPercent: 7,
+  loanInterestRate: 8.5,
+  loanTenureYears: 20,
+  propertyAppreciationRate: 6,
+  maintenancePercentPerYear: 1,
+  monthlyRent: 35e3,
+  rentEscalationPercent: 7,
+  investmentReturnRate: 12,
+  horizonYears: 20,
+  applyLtcgTax: true
+};
+function calculateRentVsBuy(rawInput) {
+  const input = rentVsBuyInputSchema.parse({ ...RENT_VS_BUY_DEFAULTS, ...rawInput });
+  const downPaymentAmount = input.propertyPrice * input.downPaymentPercent / 100;
+  const stampDutyAmount = input.propertyPrice * input.stampDutyPercent / 100;
+  const upfrontBuyCost = downPaymentAmount + stampDutyAmount;
+  const loanAmount = Math.max(0, input.propertyPrice - downPaymentAmount);
+  const emiResult = calculateEMI({
+    loanAmount,
+    interestRate: input.loanInterestRate,
+    tenure: input.loanTenureYears,
+    tenureUnit: "years"
+  });
+  const monthlyInvRate = input.investmentReturnRate / 12 / 100;
+  let rentPortfolio = upfrontBuyCost;
+  let rentInvested = upfrontBuyCost;
+  let totalRentPaid = 0;
+  let totalBuyCashOutflow = upfrontBuyCost;
+  let breakEvenYear = null;
+  const yearlyComparison = [];
+  for (let year = 1; year <= input.horizonYears; year++) {
+    const propertyValue = input.propertyPrice * Math.pow(1 + input.propertyAppreciationRate / 100, year);
+    const currentMonthlyRent = input.monthlyRent * Math.pow(1 + input.rentEscalationPercent / 100, year - 1);
+    const annualMaintenance = propertyValue * input.maintenancePercentPerYear / 100;
+    const monthlyMaintenance = annualMaintenance / 12;
+    const isLoanActive = year <= input.loanTenureYears && loanAmount > 0;
+    const monthlyBuyOutflow = (isLoanActive ? emiResult.monthlyEmi : 0) + monthlyMaintenance;
+    for (let m = 1; m <= 12; m++) {
+      totalRentPaid += currentMonthlyRent;
+      totalBuyCashOutflow += monthlyBuyOutflow;
+      const monthlyDiff = monthlyBuyOutflow - currentMonthlyRent;
+      rentPortfolio = rentPortfolio * (1 + monthlyInvRate) + monthlyDiff;
+      rentInvested += monthlyDiff;
+      if (rentPortfolio < 0) rentPortfolio = 0;
+    }
+    const loanBalance = year <= input.loanTenureYears ? emiResult.yearlySchedule.find((r) => r.year === year)?.closingBalance ?? 0 : 0;
+    const buyNetWorth = propertyValue - loanBalance;
+    const rentGain = Math.max(0, rentPortfolio - Math.max(0, rentInvested));
+    const ltcgTax = input.applyLtcgTax ? Math.max(0, rentGain - EQUITY_MF_TAX.ltcgExemption) * EQUITY_MF_TAX.ltcgRate / 100 : 0;
+    const rentNetWorthPostTax = Math.max(0, rentPortfolio - ltcgTax);
+    if (breakEvenYear === null && buyNetWorth >= rentNetWorthPostTax) {
+      breakEvenYear = year;
+    }
+    yearlyComparison.push({
+      year,
+      propertyValue: roundTo(propertyValue, 2),
+      loanBalance: roundTo(loanBalance, 2),
+      buyNetWorth: roundTo(buyNetWorth, 2),
+      rentPortfolioValue: roundTo(rentPortfolio, 2),
+      rentNetWorthPostTax: roundTo(rentNetWorthPostTax, 2),
+      monthlyRent: roundTo(currentMonthlyRent, 2),
+      monthlyBuyOutflow: roundTo(monthlyBuyOutflow, 2)
+    });
+  }
+  const last = yearlyComparison[yearlyComparison.length - 1];
+  const finalBuyNetWorth = last?.buyNetWorth ?? 0;
+  const finalRentNetWorth = last?.rentNetWorthPostTax ?? 0;
+  const diff = finalBuyNetWorth - finalRentNetWorth;
+  const winner = Math.abs(diff) < 1e4 ? "tie" : diff > 0 ? "buy" : "rent";
+  return {
+    downPaymentAmount: roundTo(downPaymentAmount, 2),
+    stampDutyAmount: roundTo(stampDutyAmount, 2),
+    upfrontBuyCost: roundTo(upfrontBuyCost, 2),
+    loanAmount: roundTo(loanAmount, 2),
+    monthlyEmi: emiResult.monthlyEmi,
+    totalRentPaid: roundTo(totalRentPaid, 2),
+    totalBuyCashOutflow: roundTo(totalBuyCashOutflow, 2),
+    finalBuyNetWorth: roundTo(finalBuyNetWorth, 2),
+    finalRentNetWorth: roundTo(finalRentNetWorth, 2),
+    netAdvantage: roundTo(Math.abs(diff), 2),
+    winner,
+    breakEvenYear,
+    yearlyComparison
+  };
+}
+
+// shared/finance/index.ts
+import { z as z13 } from "zod";
 var CALCULATOR_TYPES = [
   "emi",
   "sip",
@@ -1288,9 +1566,12 @@ var CALCULATOR_TYPES = [
   "ppf",
   "ssy",
   "epf",
-  "tax"
+  "tax",
+  "cagr",
+  "xirr",
+  "rent-vs-buy"
 ];
-var calculatorTypeSchema = z11.enum(CALCULATOR_TYPES);
+var calculatorTypeSchema = z13.enum(CALCULATOR_TYPES);
 function runCalculator(type, input) {
   switch (type) {
     case "emi":
@@ -1317,6 +1598,12 @@ function runCalculator(type, input) {
       return calculateEPF(epfInputSchema.parse(input));
     case "tax":
       return calculateIncomeTaxComparison(taxInputSchema.parse(input));
+    case "cagr":
+      return calculateCAGR(cagrInputSchema.parse(input));
+    case "xirr":
+      return calculateXIRR(xirrInputSchema.parse(input));
+    case "rent-vs-buy":
+      return calculateRentVsBuy(rentVsBuyInputSchema.parse(input));
   }
 }
 
@@ -1338,27 +1625,27 @@ var savedCalculations = pgTable("saved_calculations", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull()
 });
-var authCredentialsSchema = z12.object({
-  username: z12.string().trim().min(3, "Username must be at least 3 characters").max(32, "Username must be at most 32 characters").regex(/^[a-zA-Z0-9_.-]+$/, "Use only letters, numbers, dots, hyphens, or underscores"),
-  password: z12.string().min(8, "Password must be at least 8 characters").max(128, "Password must be at most 128 characters")
+var authCredentialsSchema = z14.object({
+  username: z14.string().trim().min(3, "Username must be at least 3 characters").max(32, "Username must be at most 32 characters").regex(/^[a-zA-Z0-9_.-]+$/, "Use only letters, numbers, dots, hyphens, or underscores"),
+  password: z14.string().min(8, "Password must be at least 8 characters").max(128, "Password must be at most 128 characters")
 });
 var insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true
 });
-var savedCalculationInputSchema = z12.object({
+var savedCalculationInputSchema = z14.object({
   type: calculatorTypeSchema,
-  name: z12.string().trim().min(1, "Name is required").max(80, "Name is too long"),
-  inputs: z12.record(z12.unknown()),
-  summary: z12.record(z12.union([z12.string(), z12.number()])),
-  notes: z12.string().max(500).optional()
+  name: z14.string().trim().min(1, "Name is required").max(80, "Name is too long"),
+  inputs: z14.record(z14.unknown()),
+  summary: z14.record(z14.union([z14.string(), z14.number()])),
+  notes: z14.string().max(500).optional()
 });
-var updateSavedCalculationSchema = z12.object({
-  name: z12.string().trim().min(1).max(80).optional(),
-  notes: z12.string().max(500).optional().nullable()
+var updateSavedCalculationSchema = z14.object({
+  name: z14.string().trim().min(1).max(80).optional(),
+  notes: z14.string().max(500).optional().nullable()
 });
-var bulkImportCalculationsSchema = z12.object({
-  items: z12.array(savedCalculationInputSchema).max(100)
+var bulkImportCalculationsSchema = z14.object({
+  items: z14.array(savedCalculationInputSchema).max(100)
 });
 
 // server/db.ts
