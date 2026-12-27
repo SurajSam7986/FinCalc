@@ -1,162 +1,266 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Slider } from "@/components/ui/slider";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
-import { IndianRupee, Calendar, Percent } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { Calendar, IndianRupee, Percent } from "lucide-react";
+import {
+  calculateLumpsum,
+  formatINR,
+  formatINRCompact,
+  formatPercent,
+  LUMPSUM_DEFAULTS,
+} from "@shared/finance";
+import { EQUITY_MF_TAX, TAX_YEAR_LABEL } from "@shared/constants/taxRates";
+import { SliderNumberInput } from "@/components/calculator/SliderNumberInput";
+import { MetricCard } from "@/components/calculator/MetricCard";
+import { CalculatorToolbar } from "@/components/calculator/CalculatorToolbar";
+import { FormulaAccordion } from "@/components/calculator/FormulaAccordion";
+import {
+  CHART_TOOLTIP_ITEM_STYLE,
+  CHART_TOOLTIP_LABEL_STYLE,
+  CHART_TOOLTIP_STYLE,
+} from "@/components/calculator/ChartTooltip";
+import { useUrlState } from "@/hooks/use-url-state";
+import { useSavedCalculations } from "@/hooks/use-saved-calculations";
+import { downloadCsv } from "@/lib/export-csv";
 
 export default function LumpsumCalculator() {
-  const [investment, setInvestment] = useState(100000);
-  const [returnRate, setReturnRate] = useState(12);
-  const [timePeriod, setTimePeriod] = useState(5);
+  const { values, updateField, reset } = useUrlState(LUMPSUM_DEFAULTS, {
+    compoundingFrequency: ["1", "2", "4", "12"] as const,
+  });
+  const { saveScenario, isCloud } = useSavedCalculations("lumpsum");
 
-  const futureValue = investment * Math.pow(1 + returnRate / 100, timePeriod);
-  const totalReturns = futureValue - investment;
+  const result = useMemo(() => calculateLumpsum(values), [values]);
 
-  const generateChartData = () => {
-    const data = [];
-    for (let year = 1; year <= timePeriod; year++) {
-      const fv = investment * Math.pow(1 + returnRate / 100, year);
-      data.push({
-        year,
-        value: fv,
-        returns: fv - investment,
-      });
-    }
-    return data;
+  const handleExportCsv = () => {
+    downloadCsv(
+      "fincalc-lumpsum-growth.csv",
+      ["Year", "Principal", "Returns", "Total Value", "Real Value", "Equivalent SIP Value"],
+      result.yearlySchedule.map((r) => [
+        r.year,
+        r.principal,
+        r.returns,
+        r.total,
+        r.realValue,
+        r.equivalentSipTotal,
+      ]),
+    );
   };
 
-  const chartData = generateChartData();
+  const handleSave = async (name: string) => {
+    await saveScenario({
+      type: "lumpsum",
+      name,
+      inputs: { ...values },
+      summary: {
+        "Principal": formatINR(result.principal),
+        "Maturity Value": formatINR(values.applyTax ? result.postTaxFutureValue : result.futureValue),
+        "Total Returns": formatINR(result.totalReturns),
+        "vs Equiv. SIP": formatINR(result.equivalentSipFutureValue),
+      },
+    });
+  };
+
+  const sipAdvantage = result.futureValue - result.equivalentSipFutureValue;
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold">Lump Sum Calculator</h1>
-        <p className="text-muted-foreground mt-1">Calculate returns on one-time investments</p>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-semibold tracking-tight">Lump Sum Calculator</h1>
+          <p className="text-muted-foreground mt-1">
+            Project one-time investments with compounding frequency, inflation, LTCG tax, and SIP comparison
+          </p>
+        </div>
+        <CalculatorToolbar
+          calculatorLabel="Lumpsum"
+          onReset={reset}
+          onSave={handleSave}
+          onExportCsv={handleExportCsv}
+          isCloud={isCloud}
+        />
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Investment Details</CardTitle>
-            <CardDescription>Enter your lump sum investment information</CardDescription>
+            <CardDescription>Configure your one-time investment assumptions</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="investment">Investment Amount</Label>
-                <div className="flex items-center gap-2">
-                  <IndianRupee className="h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="investment"
-                    type="number"
-                    value={investment}
-                    onChange={(e) => setInvestment(Number(e.target.value) || 0)}
-                    className="w-32 text-right tabular-nums"
-                    data-testid="input-investment"
-                  />
-                </div>
-              </div>
-              <Slider
-                value={[investment]}
-                onValueChange={([value]) => setInvestment(value)}
-                min={10000}
-                max={10000000}
-                step={10000}
-                data-testid="slider-investment"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>₹10K</span>
-                <span>₹1Cr</span>
-              </div>
+            <SliderNumberInput
+              id="investment"
+              label="Investment Amount"
+              value={values.investment}
+              onChange={(v) => updateField("investment", v)}
+              min={0}
+              max={100_000_000}
+              sliderMin={10_000}
+              sliderMax={10_000_000}
+              step={10_000}
+              prefix={<IndianRupee className="h-4 w-4" />}
+              minLabel="₹10K"
+              maxLabel="₹1Cr"
+              testId="investment"
+            />
+
+            <SliderNumberInput
+              id="return-rate"
+              label="Expected Return (% p.a.)"
+              value={values.returnRate}
+              onChange={(v) => updateField("returnRate", v)}
+              min={0}
+              max={40}
+              sliderMin={0}
+              sliderMax={30}
+              step={0.1}
+              prefix={<Percent className="h-4 w-4" />}
+              minLabel="0%"
+              maxLabel="30%"
+              testId="return-rate"
+            />
+
+            <SliderNumberInput
+              id="time-period"
+              label="Time Period (Years)"
+              value={values.timePeriod}
+              onChange={(v) => updateField("timePeriod", v)}
+              min={1}
+              max={50}
+              sliderMin={1}
+              sliderMax={30}
+              step={1}
+              integer
+              prefix={<Calendar className="h-4 w-4" />}
+              minLabel="1 yr"
+              maxLabel="30 yrs"
+              testId="time-period"
+            />
+
+            <div className="space-y-2">
+              <Label htmlFor="compounding">Compounding Frequency</Label>
+              <Select
+                value={values.compoundingFrequency}
+                onValueChange={(v) =>
+                  updateField("compoundingFrequency", v as "1" | "2" | "4" | "12")
+                }
+              >
+                <SelectTrigger id="compounding">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">Annually</SelectItem>
+                  <SelectItem value="2">Half-Yearly</SelectItem>
+                  <SelectItem value="4">Quarterly</SelectItem>
+                  <SelectItem value="12">Monthly</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="return-rate">Expected Return (% p.a.)</Label>
-                <div className="flex items-center gap-2">
-                  <Percent className="h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="return-rate"
-                    type="number"
-                    value={returnRate}
-                    onChange={(e) => setReturnRate(Number(e.target.value) || 0)}
-                    className="w-24 text-right tabular-nums"
-                    step="0.1"
-                    data-testid="input-return-rate"
-                  />
-                </div>
-              </div>
-              <Slider
-                value={[returnRate]}
-                onValueChange={([value]) => setReturnRate(value)}
-                min={1}
-                max={30}
-                step={0.1}
-                data-testid="slider-return-rate"
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>1%</span>
-                <span>30%</span>
-              </div>
-            </div>
+            <SliderNumberInput
+              id="lumpsum-inflation"
+              label="Inflation Rate (%)"
+              value={values.inflationRate}
+              onChange={(v) => updateField("inflationRate", v)}
+              min={0}
+              max={20}
+              sliderMax={12}
+              step={0.5}
+              suffix="%"
+            />
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="time-period">Time Period (Years)</Label>
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="time-period"
-                    type="number"
-                    value={timePeriod}
-                    onChange={(e) => setTimePeriod(Number(e.target.value) || 0)}
-                    className="w-24 text-right tabular-nums"
-                    data-testid="input-time-period"
-                  />
-                </div>
+            <div className="flex items-center justify-between rounded-lg border p-3.5 bg-muted/20">
+              <div className="space-y-0.5 pr-3">
+                <Label htmlFor="ls-tax-toggle" className="text-sm font-medium cursor-pointer">
+                  Estimate Equity LTCG Tax ({TAX_YEAR_LABEL})
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  {EQUITY_MF_TAX.ltcgRate}% on gains above {formatINR(EQUITY_MF_TAX.ltcgExemption)}/yr
+                </p>
               </div>
-              <Slider
-                value={[timePeriod]}
-                onValueChange={([value]) => setTimePeriod(value)}
-                min={1}
-                max={30}
-                step={1}
-                data-testid="slider-time-period"
+              <Switch
+                id="ls-tax-toggle"
+                checked={values.applyTax}
+                onCheckedChange={(checked) => updateField("applyTax", checked)}
               />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>1 year</span>
-                <span>30 years</span>
-              </div>
             </div>
           </CardContent>
         </Card>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Maturity Value</CardTitle>
-              <CardDescription>Your investment will grow to</CardDescription>
+          <Card aria-live="polite">
+            <CardHeader className="pb-3">
+              <CardTitle>{values.applyTax ? "Post-Tax Maturity Value" : "Maturity Value"}</CardTitle>
+              <CardDescription>
+                Effective annual rate: {formatPercent(result.effectiveAnnualRate)} • {result.wealthMultiplier.toFixed(2)}× growth
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-semibold tabular-nums" data-testid="text-maturity-value">
-                ₹{futureValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+            <CardContent className="space-y-5">
+              <div
+                className="text-4xl font-semibold tabular-nums tracking-tight"
+                data-testid="text-maturity-value"
+              >
+                {formatINR(values.applyTax ? result.postTaxFutureValue : result.futureValue)}
               </div>
-              <div className="grid grid-cols-2 gap-4 mt-6">
-                <div>
-                  <div className="text-sm text-muted-foreground">Principal Amount</div>
-                  <div className="text-xl font-semibold tabular-nums" data-testid="text-principal">
-                    ₹{investment.toLocaleString('en-IN')}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-sm text-muted-foreground">Total Returns</div>
-                  <div className="text-xl font-semibold tabular-nums text-chart-2" data-testid="text-total-returns">
-                    ₹{totalReturns.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                  </div>
-                </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <MetricCard
+                  label="Principal Amount"
+                  value={formatINR(result.principal)}
+                  testId="text-principal"
+                />
+                <MetricCard
+                  label="Total Returns"
+                  value={formatINR(result.totalReturns)}
+                  sublabel={`+${formatPercent(result.absoluteReturnPercent, 1)}`}
+                  accent="success"
+                  testId="text-total-returns"
+                />
+                <MetricCard
+                  label="Today's Value (Real)"
+                  value={formatINR(result.realFutureValue)}
+                  sublabel={`At ${values.inflationRate}% inflation`}
+                />
+                <MetricCard
+                  label={values.applyTax ? "Est. LTCG Tax" : "Equivalent SIP Value"}
+                  value={formatINR(
+                    values.applyTax ? result.estimatedTax : result.equivalentSipFutureValue,
+                  )}
+                  sublabel={
+                    values.applyTax
+                      ? `Gross: ${formatINRCompact(result.futureValue)}`
+                      : `SIP of ${formatINR(result.equivalentMonthlySip)}/mo`
+                  }
+                  accent={values.applyTax ? "warning" : "primary"}
+                />
               </div>
+
+              {result.principal > 0 && (
+                <div className="rounded-lg border bg-accent/40 p-3 text-xs text-muted-foreground">
+                  <strong className="text-foreground">Lumpsum vs. Equivalent SIP:</strong>{" "}
+                  Investing {formatINR(result.principal)} upfront earns{" "}
+                  <strong className="text-foreground tabular-nums">{formatINR(Math.abs(sipAdvantage))}</strong>{" "}
+                  {sipAdvantage >= 0 ? "more" : "less"} than spreading{" "}
+                  {formatINR(result.equivalentMonthlySip)}/mo over {values.timePeriod} years at the same effective rate.
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
@@ -164,30 +268,53 @@ export default function LumpsumCalculator() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Year-wise Growth</CardTitle>
-          <CardDescription>Investment value over time</CardDescription>
+          <CardTitle>Year-wise Breakdown (Stacked)</CardTitle>
+          <CardDescription>Principal vs. compounded returns over {values.timePeriod} years</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-6">
           <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chartData}>
+            <BarChart data={result.yearlySchedule}>
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="year" stroke="hsl(var(--muted-foreground))" />
-              <YAxis stroke="hsl(var(--muted-foreground))" />
+              <XAxis
+                dataKey="year"
+                stroke="hsl(var(--muted-foreground))"
+                tickFormatter={(v) => `Yr ${v}`}
+              />
+              <YAxis
+                stroke="hsl(var(--muted-foreground))"
+                tickFormatter={formatINRCompact}
+                width={72}
+              />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "0.5rem",
-                }}
-                formatter={(value: number) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`}
+                contentStyle={CHART_TOOLTIP_STYLE}
+                itemStyle={CHART_TOOLTIP_ITEM_STYLE}
+                labelStyle={CHART_TOOLTIP_LABEL_STYLE}
+                labelFormatter={(v) => `Year ${v}`}
+                formatter={(value: number) => formatINR(value)}
               />
               <Legend />
-              <Bar dataKey="value" fill="hsl(var(--chart-1))" name="Total Value" />
-              <Bar dataKey="returns" fill="hsl(var(--chart-2))" name="Returns" />
+              <Bar dataKey="principal" stackId="a" fill="hsl(var(--chart-1))" name="Principal" />
+              <Bar
+                dataKey="returns"
+                stackId="a"
+                fill="hsl(var(--chart-2))"
+                name="Returns"
+                radius={[4, 4, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
       </Card>
+
+      <FormulaAccordion
+        description="Compound growth formula with selectable compounding frequency and fair equivalent-SIP comparison using the same effective annual yield."
+        formula="FV = P × (1 + r / n)^(n × t)"
+        assumptions={[
+          "Stacked bars separate Principal and Returns accurately (fixing the previous overlapping bar chart).",
+          "Equivalent SIP splits the same total principal evenly across all months over the selected tenure.",
+          `Optional ${TAX_YEAR_LABEL} equity LTCG estimate applies ${EQUITY_MF_TAX.ltcgRate}% above ₹1.25L.`,
+        ]}
+      />
     </div>
   );
 }

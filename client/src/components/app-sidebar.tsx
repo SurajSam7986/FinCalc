@@ -1,50 +1,53 @@
-import { Calculator, TrendingUp, Wallet, PiggyBank, Landmark, Repeat } from "lucide-react";
+import {
+  Calculator,
+  Landmark,
+  LayoutDashboard,
+  PiggyBank,
+  Repeat,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarHeader,
 } from "@/components/ui/sidebar";
 import { Link, useLocation } from "wouter";
+import { TAX_YEAR_LABEL } from "@shared/constants/taxRates";
 
-const loanCalculators = [
+const navGroups = [
   {
-    title: "EMI Calculator",
-    url: "/",
-    icon: Calculator,
-  },
-];
-
-const investmentCalculators = [
-  {
-    title: "SIP Calculator",
-    url: "/sip",
-    icon: TrendingUp,
+    label: "Overview",
+    items: [{ title: "Dashboard", url: "/", icon: LayoutDashboard }],
   },
   {
-    title: "Lump Sum",
-    url: "/lumpsum",
-    icon: Wallet,
+    label: "Loans",
+    items: [{ title: "EMI Calculator", url: "/emi", icon: Calculator }],
   },
   {
-    title: "Retirement Planning",
-    url: "/retirement",
-    icon: PiggyBank,
+    label: "Investments",
+    items: [
+      { title: "SIP Calculator", url: "/sip", icon: TrendingUp },
+      { title: "Lump Sum", url: "/lumpsum", icon: Wallet },
+    ],
   },
   {
-    title: "Fixed Deposit",
-    url: "/fd",
-    icon: Landmark,
+    label: "Deposits",
+    items: [
+      { title: "Fixed Deposit (FD)", url: "/fd", icon: Landmark },
+      { title: "Recurring Deposit (RD)", url: "/rd", icon: Repeat },
+    ],
   },
   {
-    title: "Recurring Deposit",
-    url: "/rd",
-    icon: Repeat,
+    label: "Planning",
+    items: [{ title: "Retirement Planning", url: "/retirement", icon: PiggyBank }],
   },
 ];
 
@@ -54,50 +57,46 @@ export function AppSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-2">
-          <Calculator className="h-6 w-6 text-primary" />
-          <div>
-            <h1 className="text-lg font-semibold">FinCalc</h1>
-            <p className="text-xs text-muted-foreground">Financial Tools</p>
+        <Link href="/" className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+            <Calculator className="h-4 w-4" />
           </div>
-        </div>
+          <div>
+            <h1 className="text-base font-semibold leading-tight">FinCalc</h1>
+            <p className="text-[11px] text-muted-foreground">India Financial Workbench</p>
+          </div>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Loan Calculators</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {loanCalculators.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Investment Calculators</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {investmentCalculators.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={location === item.url} data-testid={`link-${item.title.toLowerCase().replace(/\s+/g, '-')}`}>
-                    <Link href={item.url}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {navGroups.map((group) => (
+          <SidebarGroup key={group.label}>
+            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.url}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={location === item.url}
+                      data-testid={`link-${item.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    >
+                      <Link href={item.url}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
+      <SidebarFooter className="p-4 border-t">
+        <p className="text-[11px] text-muted-foreground">
+          {TAX_YEAR_LABEL} • Verified Formulas
+        </p>
+      </SidebarFooter>
     </Sidebar>
   );
 }

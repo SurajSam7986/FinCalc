@@ -2,13 +2,36 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <title>Financial Calculator - EMI & Investment Planning</title>
-    <meta name="description" content="Comprehensive financial calculator for EMI, SIP, retirement planning, and investment calculations. Plan your loans and investments with interactive charts and detailed breakdowns.">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <title>FinCalc — Smart Financial Calculators for India</title>
+    <meta
+      name="description"
+      content="Accurate, ad-free Indian financial calculators for EMI, Step-Up SIP, Lumpsum, FD, RD, and Retirement planning with FY 2026-27 tax and inflation adjustments."
+    />
+    <meta property="og:title" content="FinCalc — Smart Financial Calculators for India" />
+    <meta
+      property="og:description"
+      content="Plan loans, SIPs, deposits, and retirement with verified bank formulas, post-tax insights, scenario comparison, and shareable links."
+    />
+    <meta property="og:type" content="website" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem("theme");
+          var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = stored === "dark" || stored === "light" ? stored : (prefersDark ? "dark" : "light");
+          document.documentElement.classList.remove("light", "dark");
+          document.documentElement.classList.add(theme);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
