@@ -2,7 +2,8 @@ import { createServer } from "http";
 import { createApp } from "./app";
 import { closeDb } from "./db";
 import { storage } from "./storage";
-import { setupVite, serveStatic, log } from "./vite";
+import { log } from "./logger";
+import { setupVite, serveStatic } from "./vite";
 
 (async () => {
   const app = createApp({ storage });

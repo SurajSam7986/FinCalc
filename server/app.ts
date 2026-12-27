@@ -4,7 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { setupSession } from "./auth";
 import { registerRoutes } from "./routes";
 import { type IStorage, storage as defaultStorage } from "./storage";
-import { log } from "./vite";
+import { log } from "./logger";
 
 export function createApp(options?: { storage?: IStorage }) {
   const app = express();

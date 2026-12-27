@@ -5,7 +5,7 @@ import connectPgSimple from "connect-pg-simple";
 import memorystore from "memorystore";
 import type { Express, RequestHandler } from "express";
 import { getPool } from "./db";
-import { log } from "./vite";
+import { log } from "./logger";
 
 const scryptAsync = promisify(scrypt);
 const KEY_LENGTH = 64;
