@@ -33,19 +33,31 @@ import {
 
 const ROUTE_MAP: Record<string, string> = {
   emi: "/emi",
+  "prepay-vs-sip": "/prepay-vs-sip",
   sip: "/sip",
   lumpsum: "/lumpsum",
+  swp: "/swp",
   fd: "/fd",
   rd: "/rd",
+  ppf: "/ppf-ssy",
+  ssy: "/ppf-ssy",
+  epf: "/epf",
+  tax: "/tax",
   retirement: "/retirement",
 };
 
 const LABEL_MAP: Record<string, string> = {
   emi: "EMI",
+  "prepay-vs-sip": "Prepay vs SIP",
   sip: "SIP",
   lumpsum: "Lumpsum",
+  swp: "SWP",
   fd: "FD",
   rd: "RD",
+  ppf: "PPF",
+  ssy: "SSY",
+  epf: "EPF",
+  tax: "Income Tax",
   retirement: "Retirement",
 };
 

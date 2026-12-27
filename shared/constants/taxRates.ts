@@ -63,4 +63,55 @@ export const SMALL_SAVINGS_RATES_Q3_FY2627 = {
   nsc: 7.7,
   scss: 8.2,
   postOfficeSavings: 4.0,
+  /** Latest officially declared EPF rate (FY 2025-26, circular dated 1 July 2026; FY 2026-27 pending) */
+  epf: 8.25,
+  epfNote: "Latest approved (FY 2025-26); FY 2026-27 pending EPFO notification",
+} as const;
+
+export const OLD_TAX_REGIME_FY2627 = {
+  standardDeduction: 50_000,
+  rebateIncomeLimit: 500_000,
+  maxRebate: 12_500,
+  cessRate: 4,
+  limits: {
+    sec80C: 150_000,
+    sec80CCD1B: 50_000,
+    sec80D: 100_000,
+    sec24b: 200_000,
+    sec80TTA: 10_000,
+    sec80TTB: 50_000,
+  },
+  slabsByAge: {
+    below60: [
+      { min: 0, max: 250_000, rate: 0 },
+      { min: 250_000, max: 500_000, rate: 5 },
+      { min: 500_000, max: 1_000_000, rate: 20 },
+      { min: 1_000_000, max: null, rate: 30 },
+    ],
+    senior60to79: [
+      { min: 0, max: 300_000, rate: 0 },
+      { min: 300_000, max: 500_000, rate: 5 },
+      { min: 500_000, max: 1_000_000, rate: 20 },
+      { min: 1_000_000, max: null, rate: 30 },
+    ],
+    superSenior80Plus: [
+      { min: 0, max: 500_000, rate: 0 },
+      { min: 500_000, max: 1_000_000, rate: 20 },
+      { min: 1_000_000, max: null, rate: 30 },
+    ],
+  },
+} as const;
+
+export const SURCHARGE_TIERS = {
+  newRegime: [
+    { threshold: 5_000_000, rate: 10 },
+    { threshold: 10_000_000, rate: 15 },
+    { threshold: 20_000_000, rate: 25 },
+  ],
+  oldRegime: [
+    { threshold: 5_000_000, rate: 10 },
+    { threshold: 10_000_000, rate: 15 },
+    { threshold: 20_000_000, rate: 25 },
+    { threshold: 50_000_000, rate: 37 },
+  ],
 } as const;

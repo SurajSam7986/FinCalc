@@ -40,6 +40,18 @@ describe("FinCalc API", () => {
       .post("/api/calculate/emi")
       .send({ loanAmount: -500, interestRate: 8, tenure: 10 })
       .expect(400);
+
+    const taxRes = await request(app)
+      .post("/api/calculate/tax")
+      .send({ annualSalary: 1_275_000, interestIncome: 0, isSalaried: true })
+      .expect(200);
+    expect(taxRes.body.result.newRegime.totalTax).toBe(0);
+
+    const swpRes = await request(app)
+      .post("/api/calculate/swp")
+      .send({ totalInvestment: 1_200_000, monthlyWithdrawal: 100_000, annualReturnRate: 0, tenureYears: 5 })
+      .expect(200);
+    expect(swpRes.body.result.depletedAtMonth).toBe(12);
   });
 
   it("enforces auth, isolates users, and supports full CRUD + bulk import", async () => {

@@ -21,15 +21,25 @@ import LumpsumCalculator from "@/pages/lumpsum-calculator";
 import FDCalculator from "@/pages/fd-calculator";
 import RDCalculator from "@/pages/rd-calculator";
 import RetirementCalculator from "@/pages/retirement-calculator";
+import SWPCalculator from "@/pages/swp-calculator";
+import PrepayVsSipCalculator from "@/pages/prepay-vs-sip-calculator";
+import PpfSsyCalculator from "@/pages/ppf-ssy-calculator";
+import EPFCalculator from "@/pages/epf-calculator";
+import TaxCalculator from "@/pages/tax-calculator";
 import NotFound from "@/pages/not-found";
 
 const ROUTE_TITLES: Record<string, string> = {
   "/": "FinCalc — Smart Financial Calculators for India",
   "/emi": "EMI Calculator & Prepayment Simulator | FinCalc",
+  "/prepay-vs-sip": "Home Loan Prepayment vs SIP | FinCalc",
   "/sip": "SIP & Step-Up SIP Calculator | FinCalc",
   "/lumpsum": "Lumpsum vs SIP Calculator | FinCalc",
+  "/swp": "SWP (Systematic Withdrawal Plan) Calculator | FinCalc",
   "/fd": "Fixed Deposit (FD) Calculator & TDS Checker | FinCalc",
   "/rd": "Recurring Deposit (RD) Calculator | FinCalc",
+  "/ppf-ssy": "PPF & Sukanya Samriddhi (SSY) Calculator | FinCalc",
+  "/epf": "EPF Calculator | FinCalc",
+  "/tax": "Income Tax Comparator (FY 2026-27) | FinCalc",
   "/retirement": "Retirement Corpus & Drawdown Planner | FinCalc",
 };
 
@@ -45,10 +55,15 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/emi" component={EMICalculator} />
+        <Route path="/prepay-vs-sip" component={PrepayVsSipCalculator} />
         <Route path="/sip" component={SIPCalculator} />
         <Route path="/lumpsum" component={LumpsumCalculator} />
+        <Route path="/swp" component={SWPCalculator} />
         <Route path="/fd" component={FDCalculator} />
         <Route path="/rd" component={RDCalculator} />
+        <Route path="/ppf-ssy" component={PpfSsyCalculator} />
+        <Route path="/epf" component={EPFCalculator} />
+        <Route path="/tax" component={TaxCalculator} />
         <Route path="/retirement" component={RetirementCalculator} />
         <Route component={NotFound} />
       </Switch>

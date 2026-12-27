@@ -3,12 +3,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  ArrowDownCircle,
   ArrowRight,
   Bookmark,
+  Briefcase,
   Calculator,
   Landmark,
   PiggyBank,
+  Receipt,
   Repeat,
+  Scale,
   ShieldCheck,
   TrendingUp,
   Wallet,
@@ -24,6 +28,14 @@ const CALCULATOR_CARDS = [
     icon: Calculator,
     category: "Loans",
     badge: "Prepayments",
+  },
+  {
+    title: "Prepay vs. SIP",
+    description: "Equal-cashflow comparison of home loan prepayment vs. equity SIP with Sec 24(b) & LTCG tax.",
+    href: "/prepay-vs-sip",
+    icon: Scale,
+    category: "Loans",
+    badge: "Phase 2",
   },
   {
     title: "SIP Calculator",
@@ -42,6 +54,14 @@ const CALCULATOR_CARDS = [
     badge: "vs SIP",
   },
   {
+    title: "SWP Calculator",
+    description: "Systematic Withdrawal Plan with annual inflation step-up and exact corpus longevity alerts.",
+    href: "/swp",
+    icon: ArrowDownCircle,
+    category: "Investments",
+    badge: "Phase 2",
+  },
+  {
     title: "Fixed Deposit (FD)",
     description: "Cumulative & payout FDs with true APY yield, Senior Citizen bonus, and TDS threshold check.",
     href: "/fd",
@@ -58,6 +78,30 @@ const CALCULATOR_CARDS = [
     badge: "Verified Formula",
   },
   {
+    title: "PPF & SSY",
+    description: "EEE tax-free govt schemes seeded with Q3 FY 2026–27 rates (PPF 7.1%, SSY 8.2%).",
+    href: "/ppf-ssy",
+    icon: ShieldCheck,
+    category: "Schemes",
+    badge: "Phase 2",
+  },
+  {
+    title: "EPF Calculator",
+    description: "EPFO monthly running-balance corpus projection with annual salary hike & 8.25% rate.",
+    href: "/epf",
+    icon: Briefcase,
+    category: "Schemes",
+    badge: "Phase 2",
+  },
+  {
+    title: "Income Tax (FY 26-27)",
+    description: "Old vs. New Regime comparator under Income Tax Act, 2025 with ₹12L rebate & marginal relief.",
+    href: "/tax",
+    icon: Receipt,
+    category: "Tax",
+    badge: "Phase 2",
+  },
+  {
     title: "Retirement Planner",
     description: "Inflation-adjusted annuity-due corpus planner with existing savings & full drawdown to life expectancy.",
     href: "/retirement",
@@ -69,10 +113,16 @@ const CALCULATOR_CARDS = [
 
 const ROUTE_MAP: Record<string, string> = {
   emi: "/emi",
+  "prepay-vs-sip": "/prepay-vs-sip",
   sip: "/sip",
   lumpsum: "/lumpsum",
+  swp: "/swp",
   fd: "/fd",
   rd: "/rd",
+  ppf: "/ppf-ssy",
+  ssy: "/ppf-ssy",
+  epf: "/epf",
+  tax: "/tax",
   retirement: "/retirement",
 };
 
@@ -188,6 +238,7 @@ export default function Dashboard() {
           </CardHeader>
           <CardContent className="space-y-2.5 text-sm">
             {[
+              ["EPF (Latest Approved)", `${SMALL_SAVINGS_RATES_Q3_FY2627.epf}% p.a.`],
               ["PPF (EEE)", `${SMALL_SAVINGS_RATES_Q3_FY2627.ppf}% p.a.`],
               ["Sukanya Samriddhi (SSY)", `${SMALL_SAVINGS_RATES_Q3_FY2627.ssy}% p.a.`],
               ["Senior Citizen (SCSS)", `${SMALL_SAVINGS_RATES_Q3_FY2627.scss}% p.a.`],

@@ -1,9 +1,14 @@
 import {
+  ArrowDownCircle,
+  Briefcase,
   Calculator,
   Landmark,
   LayoutDashboard,
   PiggyBank,
+  Receipt,
   Repeat,
+  Scale,
+  ShieldCheck,
   TrendingUp,
   Wallet,
 } from "lucide-react";
@@ -29,25 +34,34 @@ const navGroups = [
   },
   {
     label: "Loans",
-    items: [{ title: "EMI Calculator", url: "/emi", icon: Calculator }],
+    items: [
+      { title: "EMI Calculator", url: "/emi", icon: Calculator },
+      { title: "Prepay vs SIP", url: "/prepay-vs-sip", icon: Scale },
+    ],
   },
   {
     label: "Investments",
     items: [
       { title: "SIP Calculator", url: "/sip", icon: TrendingUp },
       { title: "Lump Sum", url: "/lumpsum", icon: Wallet },
+      { title: "SWP Calculator", url: "/swp", icon: ArrowDownCircle },
     ],
   },
   {
-    label: "Deposits",
+    label: "Deposits & Schemes",
     items: [
       { title: "Fixed Deposit (FD)", url: "/fd", icon: Landmark },
       { title: "Recurring Deposit (RD)", url: "/rd", icon: Repeat },
+      { title: "PPF & SSY", url: "/ppf-ssy", icon: ShieldCheck },
+      { title: "EPF Calculator", url: "/epf", icon: Briefcase },
     ],
   },
   {
-    label: "Planning",
-    items: [{ title: "Retirement Planning", url: "/retirement", icon: PiggyBank }],
+    label: "Tax & Planning",
+    items: [
+      { title: "Income Tax (FY 26-27)", url: "/tax", icon: Receipt },
+      { title: "Retirement Planning", url: "/retirement", icon: PiggyBank },
+    ],
   },
 ];
 
